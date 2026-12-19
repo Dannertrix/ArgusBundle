@@ -58,6 +58,7 @@ final class TestKernel extends Kernel implements ConnectionRegistry
             ->set('receiver.async', CountingReceiver::class)->args([3])->tag('messenger.receiver', ['alias' => 'async'])
             ->set('receiver.failed', CountingReceiver::class)->args([2])->tag('messenger.receiver', ['alias' => 'failed', 'is_failure_transport' => true])
             ->set('receiver.sync', InMemoryTransport::class)->tag('messenger.receiver', ['alias' => 'sync']);
+        $container->services()->defaults()->autoconfigure()->set(BackupCheck::class)->set(BrokenCheck::class);
         if ('none' !== $this->database) {
             $container->services()->alias('doctrine', 'kernel');
         }

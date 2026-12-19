@@ -10,6 +10,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 final class ArgusBundle extends AbstractBundle
 {
@@ -23,6 +24,8 @@ final class ArgusBundle extends AbstractBundle
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
+        $builder->registerForAutoconfiguration(CheckInterface::class)->addTag('argus.check');
+
         $container->services()
             ->set('argus.installed_packages', InstalledPackages::class)
                 ->args([param('kernel.project_dir')])
@@ -37,12 +40,15 @@ final class ArgusBundle extends AbstractBundle
                 ->args([[], [], service('argus.database'), service('logger')->nullOnInvalid()])
             ->set('argus.settings', Settings::class)
                 ->args([service('parameter_bag')])
+            ->set('argus.checks', Checks::class)
+                ->args([tagged_iterator('argus.check'), service('logger')->nullOnInvalid()])
             ->set('argus.status_report', StatusReport::class)
                 ->args([
                     service('argus.installed_packages'),
                     service('argus.database'),
                     service('argus.messages'),
                     service('argus.settings'),
+                    service('argus.checks'),
                     param('kernel.environment'),
                     param('kernel.debug'),
                     param('kernel.project_dir'),

@@ -37,6 +37,10 @@ final class StatusTest extends TestCase
         self::assertSame(['waiting' => 3, 'failed' => 2], $report['messages']);
         self::assertSame('placeholder', $report['settings']['secret']);
         self::assertNull($report['pending-migrations']);
+        self::assertSame([
+            ['name' => 'Backup', 'status' => 'warning', 'text' => 'vor 3 Tagen'],
+            ['name' => 'Broken', 'status' => 'error', 'text' => 'Die Prüfung ist mit einem Fehler abgebrochen. Der Fehler steht im Log der Anwendung.'],
+        ], $report['checks']);
         self::assertGreaterThan($report['disk']['free'], $report['disk']['total']);
 
         $dev = array_column($report['packages-dev'], null, 'name');
@@ -78,6 +82,14 @@ final class StatusTest extends TestCase
         self::assertSame(404, $this->request(self::TOKEN, path: '/_argus/status/more')->getStatusCode());
     }
 
+    public function testProbe(): void
+    {
+        self::assertSame('Not found', $this->request(self::TOKEN, path: '/.env', isProbe: true)->getContent());
+        // Without the token, the application answers
+        self::assertNotSame('Not found', $this->request('wrong', path: '/.env', isProbe: true)->getContent());
+        self::assertNotSame('Not found', $this->request(self::TOKEN, path: '/.env')->getContent());
+    }
+
     public function testDatabaseIsDown(): void
     {
         $response = $this->request(self::TOKEN, 'down');
@@ -94,7 +106,7 @@ final class StatusTest extends TestCase
         self::assertNull(json_decode($this->request(self::TOKEN, 'none')->getContent(), true)['database']);
     }
 
-    private function request(?string $token, string $database = 'ok', string $path = '/_argus/status', ?string $setting = self::TOKEN): Response
+    private function request(?string $token, string $database = 'ok', string $path = '/_argus/status', ?string $setting = self::TOKEN, bool $isProbe = false): Response
     {
         if (null !== $setting) {
             $_ENV['ARGUS_TOKEN'] = $setting;
@@ -103,6 +115,10 @@ final class StatusTest extends TestCase
         $request = Request::create($path);
         if (null !== $token) {
             $request->headers->set('X-Argus-Token', $token);
+        }
+
+        if ($isProbe) {
+            $request->headers->set('X-Argus-Probe', '1');
         }
 
         return (new TestKernel($database))->handle($request);

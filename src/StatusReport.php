@@ -17,6 +17,7 @@ final readonly class StatusReport
         private Database $database,
         private Messages $messages,
         private Settings $settings,
+        private Checks $checks,
         private string $environment,
         private bool $debug,
         private string $projectDir,
@@ -44,6 +45,8 @@ final readonly class StatusReport
             'messages' => false !== $isReachable ? $this->messages->count() : null,
             'disk' => $this->getDisk(),
             'settings' => $this->settings->check(),
+            // Most checks need the database
+            'checks' => false !== $isReachable ? $this->checks->run() : null,
             'javascript' => $this->packages->findJavaScript(),
         ] + ($this->packages->find() ?? []);
     }

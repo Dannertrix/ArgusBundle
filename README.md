@@ -33,11 +33,42 @@ Nutzt der Server `composer dump-env prod`, führe den Befehl danach erneut aus. 
 - Namen und Versionen der installierten Composer-Pakete, und ob sie in der `composer.json` stehen
 - Namen und Versionen der JavaScript-Pakete aus der `importmap.php`
 - ob `APP_SECRET` in Ordnung, zu kurz, ein bekannter Platzhalter oder leer ist
+- die Ergebnisse deiner eigenen Prüfungen
 - ob das Session-Cookie nur über HTTPS gesendet wird, ob `display_errors` und OPcache an sind und ob die Ordner für Cache und Logs beschreibbar sind
 
 Das Bundle meldet keine Passwörter, nicht den Wert von `APP_SECRET` und keine Fehlertexte. Den Fehler einer Datenbankverbindung schreibt es in das Log der Anwendung. Die Abfragen ändern nichts an der Datenbank.
 
 Argus schickt das Token im Header `X-Argus-Token`. Mit einem falschen Token und ohne `ARGUS_TOKEN` antwortet die Anwendung wie bei jeder unbekannten Adresse, normalerweise mit dem Status 404. Fremde sehen so nicht, dass das Bundle installiert ist. Betreibe die Anwendung nur über HTTPS, sonst ist das Token unterwegs lesbar.
+
+## Eigene Prüfungen
+
+Deine Anwendung kann eigene Werte melden, zum Beispiel das Alter des letzten Backups. Lege dafür einen Service mit dem Interface `CheckInterface` an. Das Bundle findet ihn von selbst:
+
+```php
+use Dannertrix\ArgusBundle\CheckInterface;
+use Dannertrix\ArgusBundle\CheckResult;
+
+final class BackupCheck implements CheckInterface
+{
+    public function getName(): string
+    {
+        return 'Backup';
+    }
+
+    public function run(): CheckResult
+    {
+        $hours = (int) ((time() - filemtime('/var/backups/app.sql.gz')) / 3600);
+
+        return $hours < 26 ? CheckResult::ok("vor $hours Stunden") : CheckResult::error("Letztes Backup vor $hours Stunden");
+    }
+}
+```
+
+Es gibt die Ergebnisse `ok`, `warning` und `error`. Argus zeigt alle an, schickt aber nur bei `error` eine Nachricht, und erst wenn der Fehler einige Minuten anhält. Argus fragt jede Minute, deshalb muss eine Prüfung schnell sein. Schreibe keine Geheimnisse in den Text.
+
+## Prüfungen von außen
+
+Argus testet einmal am Tag, ob Dateien wie `/.env` oder `/.git/HEAD` öffentlich sind. Diese Anfragen enthalten das Token und den Header `X-Argus-Probe`. Liefert der Webserver die Datei nicht selbst aus, antwortet das Bundle mit dem Status 404. Die Anwendung sieht die Anfrage nicht und kann Argus nicht für einen Angreifer halten. Eine Sperre im Webserver oder mit fail2ban kann Argus trotzdem treffen. Erlaube dort die IP-Adresse von Argus.
 
 ## Anwendungen ohne Symfony
 
@@ -64,6 +95,9 @@ Jede Anwendung kann dieselbe Meldung unter einer eigenen Adresse ausgeben. In Ar
         "writable-cache": true,
         "writable-logs": true
     },
+    "checks": [
+        {"name": "Backup", "status": "ok", "text": "vor 5 Stunden"}
+    ],
     "javascript": [
         {"name": "@hotwired/turbo", "version": "8.0.23"}
     ],
