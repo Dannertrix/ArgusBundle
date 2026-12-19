@@ -36,9 +36,10 @@ final class StatusTest extends TestCase
     public function testWrongToken(?string $token): void
     {
         $response = $this->request($token);
+        $unknown = $this->request($token, path: '/_argus/unknown');
 
-        self::assertSame(401, $response->getStatusCode());
-        self::assertSame('{"error":"Wrong token"}', $response->getContent());
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame($unknown->getContent(), $response->getContent());
     }
 
     public static function provideWrongTokens(): iterable

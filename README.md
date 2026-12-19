@@ -1,6 +1,6 @@
 # Argus-Bundle
 
-Meldet den Zustand einer Symfony-Anwendung an [Argus](https://github.com/Dannertrix/Monitoring). Argus fragt die Adresse `/_argus/status` regelmäßig ab. Das Bundle läuft ab PHP 8.2 und Symfony 7.4.
+Meldet den Zustand einer Symfony-Anwendung an [Argus](https://github.com/Dannertrix/Monitoring). Argus fragt die Adresse `/_argus/status` regelmäßig ab. Das Bundle läuft mit Symfony 7.4 und 8 (getestet bis 8.2) und braucht PHP 8.2 oder neuer.
 
 ## Installation
 
@@ -32,7 +32,7 @@ Nutzt der Server `composer dump-env prod`, führe den Befehl danach erneut aus. 
 
 Das Bundle meldet keine Passwörter, keine anderen Werte der Konfiguration und keine Fehlertexte. Den Fehler einer Datenbankverbindung schreibt es in das Log der Anwendung.
 
-Argus schickt das Token im Header `X-Argus-Token`. Mit einem falschen Token antwortet das Bundle mit dem Status 401. Ohne `ARGUS_TOKEN` ist die Adresse nicht vorhanden. Betreibe die Anwendung nur über HTTPS, sonst ist das Token unterwegs lesbar.
+Argus schickt das Token im Header `X-Argus-Token`. Mit einem falschen Token und ohne `ARGUS_TOKEN` antwortet die Anwendung wie bei jeder unbekannten Adresse, normalerweise mit dem Status 404. Fremde sehen so nicht, dass das Bundle installiert ist. Betreibe die Anwendung nur über HTTPS, sonst ist das Token unterwegs lesbar.
 
 ## Anwendungen ohne Symfony
 
