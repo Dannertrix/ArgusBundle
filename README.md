@@ -34,6 +34,8 @@ Nutzt der Server `composer dump-env prod`, führe den Befehl danach erneut aus. 
 - Namen und Versionen der JavaScript-Pakete aus der `importmap.php`
 - ob `APP_SECRET` in Ordnung, zu kurz, ein bekannter Platzhalter oder leer ist
 - die Ergebnisse deiner eigenen Prüfungen
+- Arbeitsspeicher, Auslastung und Laufzeit des Servers, wenn er mit Linux läuft und der Hoster die Werte nicht sperrt
+- eine feste Auswahl der PHP-Einstellungen wie `memory_limit` und die geladenen Erweiterungen, ohne Pfade und Passwörter
 - ob das Session-Cookie nur über HTTPS gesendet wird, ob `display_errors` und OPcache an sind und ob die Ordner für Cache und Logs beschreibbar sind
 
 Das Bundle meldet keine Passwörter, nicht den Wert von `APP_SECRET` und keine Fehlertexte. Den Fehler einer Datenbankverbindung schreibt es in das Log der Anwendung. Die Abfragen ändern nichts an der Datenbank.
@@ -87,6 +89,18 @@ Jede Anwendung kann dieselbe Meldung unter einer eigenen Adresse ausgeben. In Ar
     "pending-migrations": 0,
     "messages": {"waiting": 0, "failed": 0},
     "disk": {"free": 38000000000, "total": 80000000000},
+    "server": {
+        "memory-total": 8000000000, "memory-available": 3000000000,
+        "swap-total": 2000000000, "swap-free": 2000000000,
+        "cpu-busy": 180, "cpu-total": 1020, "cores": 4,
+        "load-1": 0.5, "load-5": 0.4, "load-15": 0.3,
+        "uptime": 864000
+    },
+    "php-settings": {
+        "sapi": "fpm-fcgi",
+        "ini": {"memory_limit": "256M", "upload_max_filesize": "20M"},
+        "extensions": ["curl", "intl", "Zend OPcache"]
+    },
     "settings": {
         "secret": "ok",
         "secure-cookie": true,
@@ -108,7 +122,7 @@ Jede Anwendung kann dieselbe Meldung unter einer eigenen Adresse ausgeben. In Ar
 }
 ```
 
-Was eine Anwendung nicht weiß, lässt sie weg oder setzt es auf `null`. Für `secret` gibt es die Werte `ok`, `short`, `placeholder` und `missing`. Der Speicherplatz steht in Byte. `packages` und `packages-dev` haben den Aufbau der `composer.lock`. Ohne `notification-url` gilt ein Paket als privat, und Argus prüft es nicht.
+Was eine Anwendung nicht weiß, lässt sie weg oder setzt es auf `null`. Für `secret` gibt es die Werte `ok`, `short`, `placeholder` und `missing`. Speicherplatz und Arbeitsspeicher stehen in Byte, `uptime` in Sekunden. `cpu-busy` und `cpu-total` sind Zähler seit dem Start des Servers wie in `/proc/stat`, Argus berechnet die Auslastung aus zwei Meldungen. `packages` und `packages-dev` haben den Aufbau der `composer.lock`. Ohne `notification-url` gilt ein Paket als privat, und Argus prüft es nicht.
 
 ## Tests
 

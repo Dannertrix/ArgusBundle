@@ -42,6 +42,8 @@ final class ArgusBundle extends AbstractBundle
                 ->args([service('parameter_bag')])
             ->set('argus.checks', Checks::class)
                 ->args([tagged_iterator('argus.check'), service('logger')->nullOnInvalid()])
+            ->set('argus.server', Server::class)
+            ->set('argus.php_settings', PhpSettings::class)
             ->set('argus.status_report', StatusReport::class)
                 ->args([
                     service('argus.installed_packages'),
@@ -49,6 +51,8 @@ final class ArgusBundle extends AbstractBundle
                     service('argus.messages'),
                     service('argus.settings'),
                     service('argus.checks'),
+                    service('argus.server'),
+                    service('argus.php_settings'),
                     param('kernel.environment'),
                     param('kernel.debug'),
                     param('kernel.project_dir'),

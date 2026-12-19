@@ -18,6 +18,8 @@ final readonly class StatusReport
         private Messages $messages,
         private Settings $settings,
         private Checks $checks,
+        private Server $server,
+        private PhpSettings $phpSettings,
         private string $environment,
         private bool $debug,
         private string $projectDir,
@@ -44,6 +46,8 @@ final readonly class StatusReport
             'pending-migrations' => $isReachable ? $this->database->countPendingMigrations() : null,
             'messages' => false !== $isReachable ? $this->messages->count() : null,
             'disk' => $this->getDisk(),
+            'server' => $this->server->measure(),
+            'php-settings' => $this->phpSettings->find(),
             'settings' => $this->settings->check(),
             // Most checks need the database
             'checks' => false !== $isReachable ? $this->checks->run() : null,

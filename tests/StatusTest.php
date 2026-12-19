@@ -43,6 +43,11 @@ final class StatusTest extends TestCase
         ], $report['checks']);
         self::assertGreaterThan($report['disk']['free'], $report['disk']['total']);
 
+        self::assertGreaterThan($report['server']['memory-available'], $report['server']['memory-total']);
+        self::assertGreaterThanOrEqual($report['server']['cpu-busy'], $report['server']['cpu-total']);
+        self::assertSame(\ini_get('memory_limit'), $report['php-settings']['ini']['memory_limit']);
+        self::assertContains('json', $report['php-settings']['extensions']);
+
         $dev = array_column($report['packages-dev'], null, 'name');
         self::assertSame(['name', 'version', 'notification-url', 'direct'], array_keys($dev['phpunit/phpunit']));
         self::assertContains('symfony/http-kernel', array_column($report['packages'], 'name'));
