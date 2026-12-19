@@ -5,11 +5,9 @@ Meldet den Zustand einer Symfony-Anwendung an [Argus](https://github.com/Dannert
 ## Installation
 
 ```bash
-composer config repositories.argus git git@github.com:Dannertrix/ArgusBundle.git
+composer config repositories.argus vcs https://github.com/Dannertrix/ArgusBundle.git
 composer require dannertrix/argus-bundle
 ```
-
-Das Repository ist privat. Jeder Rechner, der `composer install` ausführt, braucht deshalb einen SSH-Key mit Lesezugriff, auch ein Server oder GitHub Actions. Mit dem Typ `git` lädt Composer das Bundle über SSH und braucht kein Token für die GitHub-API.
 
 Symfony Flex trägt das Bundle in `config/bundles.php` ein. Ohne Flex ergänzt du diese Zeile selbst:
 
