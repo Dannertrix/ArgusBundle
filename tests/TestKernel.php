@@ -9,6 +9,7 @@ use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 final class TestKernel extends Kernel implements ConnectionRegistry
@@ -53,6 +54,10 @@ final class TestKernel extends Kernel implements ConnectionRegistry
     protected function configureContainer(ContainerConfigurator $container): void
     {
         $container->extension('framework', ['secret' => 'test', 'test' => true, 'http_method_override' => false]);
+        $container->services()
+            ->set('receiver.async', CountingReceiver::class)->args([3])->tag('messenger.receiver', ['alias' => 'async'])
+            ->set('receiver.failed', CountingReceiver::class)->args([2])->tag('messenger.receiver', ['alias' => 'failed', 'is_failure_transport' => true])
+            ->set('receiver.sync', InMemoryTransport::class)->tag('messenger.receiver', ['alias' => 'sync']);
         if ('none' !== $this->database) {
             $container->services()->alias('doctrine', 'kernel');
         }

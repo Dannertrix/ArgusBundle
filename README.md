@@ -25,12 +25,17 @@ Nutzt der Server `composer dump-env prod`, führe den Befehl danach erneut aus. 
 
 ## Was das Bundle meldet
 
-- Versionen von PHP und Symfony, Umgebung und Debug-Modus
-- ob alle Datenbankverbindungen von Doctrine antworten
+- Versionen von PHP, Symfony und der Anwendung selbst (`version` in der `composer.json`), Umgebung und Debug-Modus
+- ob alle Datenbankverbindungen von Doctrine antworten, dazu Name und Version der Datenbank
+- die Zahl der Migrationen, die noch nicht ausgeführt sind
+- die Zahl der wartenden und der fehlgeschlagenen Nachrichten von Messenger
 - freien und gesamten Speicherplatz des Laufwerks, auf dem das Projekt liegt
-- Namen und Versionen der installierten Composer-Pakete
+- Namen und Versionen der installierten Composer-Pakete, und ob sie in der `composer.json` stehen
+- Namen und Versionen der JavaScript-Pakete aus der `importmap.php`
+- ob `APP_SECRET` in Ordnung, zu kurz, ein bekannter Platzhalter oder leer ist
+- ob das Session-Cookie nur über HTTPS gesendet wird, ob `display_errors` und OPcache an sind und ob die Ordner für Cache und Logs beschreibbar sind
 
-Das Bundle meldet keine Passwörter, keine anderen Werte der Konfiguration und keine Fehlertexte. Den Fehler einer Datenbankverbindung schreibt es in das Log der Anwendung.
+Das Bundle meldet keine Passwörter, nicht den Wert von `APP_SECRET` und keine Fehlertexte. Den Fehler einer Datenbankverbindung schreibt es in das Log der Anwendung. Die Abfragen ändern nichts an der Datenbank.
 
 Argus schickt das Token im Header `X-Argus-Token`. Mit einem falschen Token und ohne `ARGUS_TOKEN` antwortet die Anwendung wie bei jeder unbekannten Adresse, normalerweise mit dem Status 404. Fremde sehen so nicht, dass das Bundle installiert ist. Betreibe die Anwendung nur über HTTPS, sonst ist das Token unterwegs lesbar.
 
@@ -45,16 +50,31 @@ Jede Anwendung kann dieselbe Meldung unter einer eigenen Adresse ausgeben. In Ar
     "symfony": "8.2.2",
     "environment": "prod",
     "debug": false,
+    "version": "2.15.0",
     "database": true,
+    "database-server": {"name": "MariaDB", "version": "11.8.6"},
+    "pending-migrations": 0,
+    "messages": {"waiting": 0, "failed": 0},
     "disk": {"free": 38000000000, "total": 80000000000},
+    "settings": {
+        "secret": "ok",
+        "secure-cookie": true,
+        "display-errors": false,
+        "opcache": true,
+        "writable-cache": true,
+        "writable-logs": true
+    },
+    "javascript": [
+        {"name": "@hotwired/turbo", "version": "8.0.23"}
+    ],
     "packages": [
-        {"name": "twig/twig", "version": "v3.11.1", "notification-url": "https://packagist.org/downloads/"}
+        {"name": "twig/twig", "version": "v3.11.1", "notification-url": "https://packagist.org/downloads/", "direct": true}
     ],
     "packages-dev": []
 }
 ```
 
-Der Speicherplatz steht in Byte. `packages` und `packages-dev` haben den Aufbau der `composer.lock`. Ohne `notification-url` gilt ein Paket als privat, und Argus prüft es nicht.
+Was eine Anwendung nicht weiß, lässt sie weg oder setzt es auf `null`. Für `secret` gibt es die Werte `ok`, `short`, `placeholder` und `missing`. Der Speicherplatz steht in Byte. `packages` und `packages-dev` haben den Aufbau der `composer.lock`. Ohne `notification-url` gilt ein Paket als privat, und Argus prüft es nicht.
 
 ## Tests
 

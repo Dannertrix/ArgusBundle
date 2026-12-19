@@ -13,6 +13,11 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service_c
 
 final class ArgusBundle extends AbstractBundle
 {
+    public function build(ContainerBuilder $container): void
+    {
+        $container->addCompilerPass(new MessagesPass());
+    }
+
     /**
      * @param array<string, mixed> $config
      */
@@ -20,11 +25,24 @@ final class ArgusBundle extends AbstractBundle
     {
         $container->services()
             ->set('argus.installed_packages', InstalledPackages::class)
+                ->args([param('kernel.project_dir')])
+            ->set('argus.database', Database::class)
+                ->args([
+                    service('doctrine')->nullOnInvalid(),
+                    service('doctrine.migrations.dependency_factory')->nullOnInvalid(),
+                    service('logger')->nullOnInvalid(),
+                ])
+            ->set('argus.messages', Messages::class)
+                // MessagesPass sets the transports
+                ->args([[], [], service('argus.database'), service('logger')->nullOnInvalid()])
+            ->set('argus.settings', Settings::class)
+                ->args([service('parameter_bag')])
             ->set('argus.status_report', StatusReport::class)
                 ->args([
                     service('argus.installed_packages'),
-                    service('doctrine')->nullOnInvalid(),
-                    service('logger')->nullOnInvalid(),
+                    service('argus.database'),
+                    service('argus.messages'),
+                    service('argus.settings'),
                     param('kernel.environment'),
                     param('kernel.debug'),
                     param('kernel.project_dir'),

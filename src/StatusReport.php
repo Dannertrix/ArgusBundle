@@ -2,9 +2,6 @@
 
 namespace Dannertrix\ArgusBundle;
 
-use Doctrine\DBAL\Connection;
-use Doctrine\Persistence\ConnectionRegistry;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpKernel\Kernel;
 
 /**
@@ -17,8 +14,9 @@ final readonly class StatusReport
 
     public function __construct(
         private InstalledPackages $packages,
-        private ?ConnectionRegistry $doctrine,
-        private ?LoggerInterface $logger,
+        private Database $database,
+        private Messages $messages,
+        private Settings $settings,
         private string $environment,
         private bool $debug,
         private string $projectDir,
@@ -30,37 +28,24 @@ final readonly class StatusReport
      */
     public function create(): array
     {
+        $isReachable = $this->database->isReachable();
+
         return [
             'argus' => self::FORMAT,
             'php' => \PHP_VERSION,
             'symfony' => Kernel::VERSION,
             'environment' => $this->environment,
             'debug' => $this->debug,
-            'database' => $this->isDatabaseReachable(),
+            'version' => $this->packages->getApplicationVersion(),
+            'database' => $isReachable,
+            // Without a connection each of these would wait for the timeout again
+            'database-server' => $isReachable ? $this->database->getServer() : null,
+            'pending-migrations' => $isReachable ? $this->database->countPendingMigrations() : null,
+            'messages' => false !== $isReachable ? $this->messages->count() : null,
             'disk' => $this->getDisk(),
+            'settings' => $this->settings->check(),
+            'javascript' => $this->packages->findJavaScript(),
         ] + ($this->packages->find() ?? []);
-    }
-
-    /**
-     * @return bool|null null without a database
-     */
-    private function isDatabaseReachable(): ?bool
-    {
-        $isReachable = null;
-        foreach ($this->doctrine?->getConnections() ?? [] as $name => $connection) {
-            if (!$connection instanceof Connection) {
-                continue;
-            }
-            try {
-                $connection->executeQuery($connection->getDatabasePlatform()->getDummySelectSQL())->free();
-                $isReachable ??= true;
-            } catch (\Throwable $e) {
-                $isReachable = false;
-                $this->logger?->error('Argus can\'t reach the database connection "{name}".', ['name' => $name, 'exception' => $e]);
-            }
-        }
-
-        return $isReachable;
     }
 
     /**

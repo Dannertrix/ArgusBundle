@@ -4,12 +4,19 @@ namespace Dannertrix\ArgusBundle\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final class StatusTest extends TestCase
 {
     private const TOKEN = 'a-long-token-of-the-test';
+
+    public static function setUpBeforeClass(): void
+    {
+        // Without the debug mode, the kernel doesn't notice that the code has changed
+        (new Filesystem())->remove(\dirname(__DIR__).'/var/cache');
+    }
 
     protected function tearDown(): void
     {
@@ -25,10 +32,15 @@ final class StatusTest extends TestCase
         self::assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $report = json_decode($response->getContent(), true);
         self::assertSame([1, \PHP_VERSION, 'test_ok', false, true], [$report['argus'], $report['php'], $report['environment'], $report['debug'], $report['database']]);
+        self::assertSame('SQLite', $report['database-server']['name']);
+        self::assertMatchesRegularExpression('/^3\.\d+/', $report['database-server']['version']);
+        self::assertSame(['waiting' => 3, 'failed' => 2], $report['messages']);
+        self::assertSame('placeholder', $report['settings']['secret']);
+        self::assertNull($report['pending-migrations']);
         self::assertGreaterThan($report['disk']['free'], $report['disk']['total']);
 
         $dev = array_column($report['packages-dev'], null, 'name');
-        self::assertSame(['name', 'version', 'notification-url'], array_keys($dev['phpunit/phpunit']));
+        self::assertSame(['name', 'version', 'notification-url', 'direct'], array_keys($dev['phpunit/phpunit']));
         self::assertContains('symfony/http-kernel', array_column($report['packages'], 'name'));
     }
 
@@ -71,7 +83,9 @@ final class StatusTest extends TestCase
         $response = $this->request(self::TOKEN, 'down');
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertFalse(json_decode($response->getContent(), true)['database']);
+        $report = json_decode($response->getContent(), true);
+        self::assertFalse($report['database']);
+        self::assertNull($report['database-server']);
         self::assertStringNotContainsString('secret-path', $response->getContent());
     }
 
